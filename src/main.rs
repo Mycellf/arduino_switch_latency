@@ -27,18 +27,47 @@ fn main() -> ! {
     rng::set_seed(pins.a5.into_analog_input(&mut adc).analog_read(&mut adc) as u32);
 
     time::nanos_init(dp.TC0);
-    unsafe { interrupt::enable() };
 
     let human_input = pins.d2.into_pull_up_input();
-    let mut led_output = pins.d3.into_output();
+    let mut led_output_1 = pins.d3.into_output();
+    let mut led_output_2 = pins.d4.into_output();
+    let mut led_output_3 = pins.d5.into_output();
+    let relay_input = pins.d6.into_pull_up_input();
+    let transistor_input = pins.d7.into_pull_up_input();
 
     loop {
-        arduino_hal::delay_ms(rng::rng() % 2000 + 2000);
+        // arduino_hal::delay_ms(rng::rng() % 1000 + 1000);
+        arduino_hal::delay_ms(100);
 
-        led_output.set_high();
-        let delay = read_delay_ns(&human_input);
+        led_output_1.set_high();
+        led_output_2.set_high();
+        led_output_3.set_high();
 
-        uwriteln!(serial, "Delay: {}ns", delay).unwrap_infallible();
+        unsafe { interrupt::enable() };
+        let delay = read_delay_ns(&relay_input);
+        interrupt::disable();
+
+        // uwriteln!(
+        //     serial,
+        //     "Delay: {}.{}{}{} {}{}{} {}{}{} s",
+        //     delay / 1_000_000_000,
+        //     (b'0' + (delay / 100_000_000 % 10) as u8) as char,
+        //     (b'0' + (delay / 10_000_000 % 10) as u8) as char,
+        //     (b'0' + (delay / 1_000_000 % 10) as u8) as char,
+        //     (b'0' + (delay / 100_000 % 10) as u8) as char,
+        //     (b'0' + (delay / 10_000 % 10) as u8) as char,
+        //     (b'0' + (delay / 1_000 % 10) as u8) as char,
+        //     (b'0' + (delay / 100 % 10) as u8) as char,
+        //     (b'0' + (delay / 10 % 10) as u8) as char,
+        //     (b'0' + (delay / 1 % 10) as u8) as char,
+        // )
+        // .unwrap_infallible();
+
+        uwriteln!(serial, "{}", delay).unwrap_infallible();
+
+        led_output_1.set_low();
+        led_output_2.set_low();
+        led_output_3.set_low();
     }
 }
 
